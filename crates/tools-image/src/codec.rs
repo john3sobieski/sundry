@@ -3,11 +3,12 @@
 use std::io::Cursor;
 use std::path::Path;
 
-use image::codecs::jpeg::JpegEncoder;
+#[cfg(feature = "avif")]
+use image::{ExtendedColorType, ImageEncoder};
 use image::metadata::Orientation;
 use image::{
-    DynamicImage, ExtendedColorType, ImageDecoder, ImageEncoder, ImageError, ImageFormat,
-    ImageReader, Limits, Rgb, RgbImage, RgbaImage,
+    DynamicImage, ImageDecoder, ImageError, ImageFormat, ImageReader, Limits, Rgb, RgbImage,
+    RgbaImage,
 };
 use sundry_core::{Error, Item, ParamSpec, Params, Result};
 
@@ -201,6 +202,21 @@ fn encode_error(err: ImageError) -> Error {
     Error::Processing(format!("cannot encode the image: {err}"))
 }
 
+/// Progressive JPEG with optimised Huffman tables: same pixels as the plain encoder, smaller file.
+fn encode_jpeg(image: &RgbImage, quality: u8) -> Result<Vec<u8>> {
+    let too_big = |_| Error::InvalidInput("the image is too large for JPEG".to_owned());
+    let width = u16::try_from(image.width()).map_err(too_big)?;
+    let height = u16::try_from(image.height()).map_err(too_big)?;
+    let mut out = Vec::new();
+    let mut encoder = jpeg_encoder::Encoder::new(&mut out, quality);
+    encoder.set_optimized_huffman_tables(true);
+    encoder.set_progressive(true);
+    encoder
+        .encode(image.as_raw(), width, height, jpeg_encoder::ColorType::Rgb)
+        .map_err(|e| Error::Processing(format!("cannot encode the image: {e}")))?;
+    Ok(out)
+}
+
 /// Encodes `image`. `quality` (1-100) is used by JPEG and AVIF; `background` is
 /// what transparency becomes in formats without alpha (JPEG).
 pub fn encode(
@@ -218,10 +234,7 @@ pub fn encode(
     let mut out = Vec::new();
     match format {
         OutFormat::Jpeg => {
-            let rgb = flatten(&image, background);
-            JpegEncoder::new_with_quality(&mut out, quality)
-                .write_image(rgb.as_raw(), width, height, ExtendedColorType::Rgb8)
-                .map_err(encode_error)?;
+            out = encode_jpeg(&flatten(&image, background), quality)?;
         }
         #[cfg(feature = "avif")]
         OutFormat::Avif => {

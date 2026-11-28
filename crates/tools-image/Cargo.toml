@@ -16,6 +16,7 @@ avif = ["image/avif"]
 [dependencies]
 sundry-core.workspace = true
 fast_image_resize.workspace = true
+jpeg-encoder.workspace = true
 kamadak-exif.workspace = true
 oxipng.workspace = true
 image.workspace = true

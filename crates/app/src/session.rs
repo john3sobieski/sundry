@@ -63,6 +63,19 @@ pub fn human_size(bytes: u64) -> String {
     }
 }
 
+/// How the result size differs from the original file, like "−62 %" (no words, so it is not translated).
+fn size_change(original: u64, result: u64) -> Option<String> {
+    if original == 0 {
+        return None;
+    }
+    let percent = ((result as f64 - original as f64) / original as f64 * 100.0).round() as i64;
+    Some(match percent {
+        0 => "0 %".to_owned(),
+        p if p > 0 => format!("+{p} %"),
+        p => format!("\u{2212}{} %", p.unsigned_abs()),
+    })
+}
+
 fn display_name(path: &Path) -> String {
     path.file_name()
         .map_or_else(|| path.display().to_string(), |name| name.to_string_lossy().into_owned())
@@ -325,6 +338,12 @@ impl Session {
         self.update_counts(ui);
     }
 
+    /// Size in bytes of the source file `index` on disk.
+    fn original_len(&self, index: usize) -> Option<u64> {
+        let path = self.files.borrow().get(index).cloned()?;
+        std::fs::metadata(path).ok().map(|m| m.len())
+    }
+
     /// Shows the result of file `index` (or why there is none) in the output viewer.
     fn show_output(&self, ui: &AppWindow, index: usize, mine: u64) {
         let ws = ui.global::<Workspace>();
@@ -339,8 +358,16 @@ impl Session {
             }
             ws.set_output_state("loading".into());
             let (weak, seq) = (ui.as_weak(), Arc::clone(&self.seq));
+            let original = self.original_len(index);
             std::thread::spawn(move || {
-                deliver(weak, seq, mine, false, prepare(&entry.data, entry.data.len() as u64));
+                let len = entry.data.len() as u64;
+                let mut result = prepare(&entry.data, len);
+                if let (Ok(prepared), Some(change)) =
+                    (&mut result, original.and_then(|o| size_change(o, len)))
+                {
+                    prepared.info = format!("{} \u{b7} {change}", prepared.info);
+                }
+                deliver(weak, seq, mine, false, result);
             });
             return;
         }
@@ -434,7 +461,16 @@ impl Session {
         match outcome {
             Ok(entry) => {
                 row.status = "ok".into();
-                row.detail = entry.detail.clone().into();
+                let change = match entry.report {
+                    None => self
+                        .original_len(index)
+                        .and_then(|o| size_change(o, entry.data.len() as u64)),
+                    Some(_) => None,
+                };
+                row.detail = match change {
+                    Some(change) => format!("{} \u{b7} {change}", entry.detail).into(),
+                    None => entry.detail.clone().into(),
+                };
                 if let Some(slot) = self.results.borrow_mut().get_mut(index) {
                     *slot = Some(Arc::new(entry));
                 }
@@ -512,6 +548,15 @@ mod tests {
         assert_eq!(human_size(1500), "2 kB");
         assert_eq!(human_size(3_100_000), "3.1 MB");
         assert_eq!(human_size(2_500_000_000), "2.50 GB");
+    }
+
+    #[test]
+    fn size_change_is_signed_and_rounded() {
+        assert_eq!(size_change(1000, 380).as_deref(), Some("\u{2212}62 %"));
+        assert_eq!(size_change(1000, 1500).as_deref(), Some("+50 %"));
+        assert_eq!(size_change(1000, 1000).as_deref(), Some("0 %"));
+        assert_eq!(size_change(1000, 1001).as_deref(), Some("0 %"));
+        assert_eq!(size_change(0, 10), None);
     }
 
     #[test]

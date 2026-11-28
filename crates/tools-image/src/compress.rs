@@ -23,10 +23,10 @@ enum Goal {
     Size(u8),
 }
 
-/// Formats this tool can write: JPEG and AVIF are lossy, PNG is only optimised without loss.
+/// Formats this tool can write: JPEG, WebP and AVIF are lossy, PNG is only optimised without loss.
 fn supported(format: OutFormat) -> bool {
     match format {
-        OutFormat::Jpeg | OutFormat::Png => true,
+        OutFormat::Jpeg | OutFormat::WebP | OutFormat::Png => true,
         #[cfg(feature = "avif")]
         OutFormat::Avif => true,
         _ => false,
@@ -34,7 +34,7 @@ fn supported(format: OutFormat) -> bool {
 }
 
 fn format_ids() -> Vec<&'static str> {
-    let mut ids = vec!["keep", "jpeg"];
+    let mut ids = vec!["keep", "jpeg", "webp"];
     #[cfg(feature = "avif")]
     ids.push("avif");
     ids.push("png");
@@ -89,7 +89,7 @@ impl Settings {
                 .filter(|&f| supported(f))
                 .ok_or_else(|| {
                     Error::Unsupported(format!(
-                        "{} cannot be compressed in its own format, choose JPEG, AVIF or PNG as the output format",
+                        "{} cannot be compressed in its own format, choose JPEG, WebP, AVIF or PNG as the output format",
                         codec::format_name(decoded.format)
                     ))
                 })?,
@@ -131,7 +131,20 @@ fn compress_png(image: RgbaImage, original: usize, goal: Goal) -> Result<Vec<u8>
     Ok(data)
 }
 
-/// JPEG and AVIF: one pass for a quality goal, a search for the best quality that fits for a size goal.
+/// One lossy encoding at `quality` (WebP goes through libwebp, the rest through `codec::encode`).
+fn encode_at(
+    image: &RgbaImage,
+    format: OutFormat,
+    quality: u8,
+    background: [u8; 4],
+) -> Result<Vec<u8>> {
+    match format {
+        OutFormat::WebP => codec::encode_webp_lossy(image, quality),
+        _ => codec::encode(image.clone(), format, quality, background),
+    }
+}
+
+/// JPEG, WebP and AVIF: one pass for a quality goal, a search for the best quality that fits for a size goal.
 fn compress_lossy(
     image: &RgbaImage,
     format: OutFormat,
@@ -142,7 +155,7 @@ fn compress_lossy(
 ) -> Result<Vec<u8>> {
     let percent = match goal {
         Goal::Quality(quality) => {
-            return codec::encode(image.clone(), format, quality, background);
+            return encode_at(image, format, quality, background);
         }
         Goal::Size(percent) => percent,
     };
@@ -154,7 +167,7 @@ fn compress_lossy(
     while low <= high {
         job.check_cancelled()?;
         let quality = low + (high - low) / 2;
-        let data = codec::encode(image.clone(), format, quality, background)?;
+        let data = encode_at(image, format, quality, background)?;
         if data.len() as u64 <= limit {
             best = Some(data);
             low = quality + 1;
@@ -179,7 +192,7 @@ impl Tool for Compress {
             Category::Image,
             "Compress image",
             "Makes image files smaller: set the quality in percent, or the size as a percent of \
-             the original file. JPEG and AVIF are lossy, PNG is only optimised without loss. \
+             the original file. JPEG, WebP and AVIF are lossy, PNG is only optimised without loss. \
              Metadata is dropped and animations keep only their first frame.",
         )
         .with_input(InputKind::Files)
@@ -192,7 +205,7 @@ impl Tool for Compress {
             ParamSpec::choice("mode", MODES, "quality"),
             ParamSpec::int_range("quality", 80, 1, 100)
                 .show_when("mode", &["quality"])
-                .show_when("format", &["keep", "jpeg", "avif"]),
+                .show_when("format", &["keep", "jpeg", "webp", "avif"]),
             ParamSpec::int_range("size_percent", 50, 1, 99).show_when("mode", &["size"]),
             ParamSpec::choice("format", &format_ids(), "keep"),
             ParamSpec::text("background", "white").show_when("format", &["jpeg"]),
@@ -314,6 +327,41 @@ mod tests {
         assert!(text.starts_with("a.bmp: ") && text.contains("cannot be compressed"), "{text}");
         let out = compress_one(Params::new().with("format", "jpeg"), item).unwrap();
         assert_eq!(out.name.as_deref(), Some("a.jpg"));
+    }
+
+    #[test]
+    fn webp_is_lossy_and_keeps_transparency() {
+        let size = |quality: i64| {
+            let params = Params::new().with("format", "webp").with("quality", quality);
+            len(&compress_one(params, picture_as(OutFormat::Png, 96, 255, "a.png")).unwrap())
+        };
+        assert!(size(10) < size(95));
+
+        let item = picture_as(OutFormat::Png, 32, 128, "a.png");
+        let out = compress_one(Params::new().with("format", "webp"), item).unwrap();
+        assert_eq!(out.name.as_deref(), Some("a.webp"));
+        let (w, h, format) = codec::probe(out.data.as_bytes()).unwrap();
+        assert_eq!((w, h, format), (32, 32, Some(image::ImageFormat::WebP)));
+        let back = codec::decode(out.data.as_bytes()).unwrap().image;
+        assert!(back.pixels().all(|p| p.0[3] > 100 && p.0[3] < 156));
+    }
+
+    #[test]
+    fn a_webp_input_is_compressed_in_its_own_format() {
+        let item = picture_as(OutFormat::WebP, 64, 255, "a.webp");
+        let out = compress_one(Params::new().with("quality", 30), item.clone()).unwrap();
+        assert_eq!(out.name.as_deref(), Some("a.webp"));
+        // The source is lossless WebP, so lossy WebP is smaller.
+        assert!(len(&out) < len(&item));
+    }
+
+    #[test]
+    fn webp_has_a_side_limit() {
+        let wide = RgbaImage::from_pixel(16_384, 1, Rgba([1, 2, 3, 255]));
+        let bytes = codec::encode(wide, OutFormat::Png, 90, [0; 4]).unwrap();
+        let params = Params::new().with("format", "webp");
+        let err = compress_one(params, Item::bytes(bytes).named("wide.png")).unwrap_err();
+        assert!(err.to_string().contains("16383"), "{err}");
     }
 
     #[cfg(feature = "avif")]

@@ -19,6 +19,7 @@ fast_image_resize.workspace = true
 jpeg-encoder.workspace = true
 kamadak-exif.workspace = true
 oxipng.workspace = true
+webp.workspace = true
 image.workspace = true
 
 [lints]

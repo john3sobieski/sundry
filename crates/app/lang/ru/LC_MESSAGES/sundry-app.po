@@ -541,8 +541,8 @@ msgstr "Отчёт о метаданных появится здесь."
 msgid "Compress image"
 msgstr "Сжатие изображения"
 
-msgid "Makes image files smaller: set the quality in percent, or the size as a percent of the original file. JPEG and AVIF are lossy, PNG is only optimised without loss. Metadata is dropped and animations keep only their first frame."
-msgstr "Уменьшает размер файлов изображений: задайте качество в процентах или размер в процентах от исходного файла. JPEG и AVIF сжимаются с потерями, PNG только оптимизируется без потерь. Метаданные удаляются, у анимации остаётся только первый кадр."
+msgid "Makes image files smaller: set the quality in percent, or the size as a percent of the original file. JPEG, WebP and AVIF are lossy, PNG is only optimised without loss. Metadata is dropped and animations keep only their first frame."
+msgstr "Уменьшает размер файлов изображений: задайте качество в процентах или размер в процентах от исходного файла. JPEG, WebP и AVIF сжимаются с потерями, PNG только оптимизируется без потерь. Метаданные удаляются, у анимации остаётся только первый кадр."
 
 msgid "Quality, %"
 msgstr "Качество, %"

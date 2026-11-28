@@ -10,7 +10,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.3.6.2"
+version = "0.3.6.3"
 edition = "2024"
 rust-version = "1.93"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -27,6 +27,8 @@ fast_image_resize = "6.2"
 kamadak-exif = "0.6"
 # JPEG encoder (MIT OR Apache-2.0, pure Rust): progressive scans and optimised Huffman tables.
 jpeg-encoder = "0.7"
+# Lossy WebP through libwebp (C, built with `cc`; crate MIT OR Apache-2.0, libwebp BSD-3-Clause).
+webp = { version = "0.3", default-features = false }
 # Lossless PNG optimiser (MIT); no default features: no CLI, threads or zopfli.
 oxipng = { version = "10.2", default-features = false }
 image = { version = "0.25", default-features = false, features = [

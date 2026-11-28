@@ -202,6 +202,23 @@ fn encode_error(err: ImageError) -> Error {
     Error::Processing(format!("cannot encode the image: {err}"))
 }
 
+/// Largest side of a WebP picture, in pixels (a limit of the format).
+const MAX_WEBP_SIDE: u32 = 16_383;
+
+/// Lossy WebP through libwebp, `quality` 1-100; transparency is kept.
+pub fn encode_webp_lossy(image: &RgbaImage, quality: u8) -> Result<Vec<u8>> {
+    let (width, height) = image.dimensions();
+    if width > MAX_WEBP_SIDE || height > MAX_WEBP_SIDE {
+        return Err(Error::InvalidInput(
+            "WebP images can be at most 16383 pixels per side".to_owned(),
+        ));
+    }
+    let memory = webp::Encoder::from_rgba(image.as_raw(), width, height)
+        .encode_simple(false, f32::from(quality.clamp(1, 100)))
+        .map_err(|e| Error::Processing(format!("cannot encode the image: {e:?}")))?;
+    Ok(memory.to_vec())
+}
+
 /// Progressive JPEG with optimised Huffman tables: same pixels as the plain encoder, smaller file.
 fn encode_jpeg(image: &RgbImage, quality: u8) -> Result<Vec<u8>> {
     let too_big = |_| Error::InvalidInput("the image is too large for JPEG".to_owned());

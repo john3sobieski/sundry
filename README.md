@@ -40,7 +40,7 @@ Convert images to WebP:
 cargo run -p sundry-cli -- image.convert -i a.png -i b.jpg -p format=webp -o out/
 ```
 
-Compress by quality (percent), or down to a share of the original size (JPEG and AVIF; PNG is only optimised without loss):
+Compress by quality (percent), or down to a share of the original size (JPEG, WebP and AVIF; PNG is only optimised without loss):
 
 ```
 cargo run -p sundry-cli -- image.compress -i a.jpg -p quality=70 -o out/

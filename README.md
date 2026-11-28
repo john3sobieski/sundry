@@ -81,3 +81,5 @@ cargo run -p sundry-cli -- convert.data -p value=15 -p from=kB -p to=Mbit
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE).
+
+This software is based in part on the work of the Independent JPEG Group (through the `jpeg-encoder` crate).

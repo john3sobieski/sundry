@@ -25,6 +25,9 @@ allow = [
     "Unlicense",
     # libfuzzer-sys (via rav1e/ravif, AVIF encoding): BSD-style, OSI approved.
     "NCSA",
+    # jpeg-encoder is `(MIT OR Apache-2.0) AND IJG` (its DCT is derived from libjpeg): BSD-style,
+    # needs the notice in the README ("based in part on the work of the Independent JPEG Group").
+    "IJG",
     # Slint is `GPL-3.0-only OR Royalty-free OR Commercial`: we use the royalty-free option.
     "LicenseRef-Slint-Royalty-free-2.0",
 ]

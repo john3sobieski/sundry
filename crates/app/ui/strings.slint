@@ -18,6 +18,7 @@ export global Strings {
         if (id == "convert.data") { return @tr("Data size"); }
         if (id == "image.resize") { return @tr("Resize image"); }
         if (id == "image.convert") { return @tr("Convert image"); }
+        if (id == "image.compress") { return @tr("Compress image"); }
         if (id == "image.round_corners") { return @tr("Round corners"); }
         if (id == "image.crop") { return @tr("Crop image"); }
         if (id == "image.rotate") { return @tr("Rotate image"); }
@@ -30,6 +31,7 @@ export global Strings {
         if (id == "convert.data") { return @tr("Converts bits, bytes, SI units (kB = 1000 B) and IEC units (KiB = 1024 B)."); }
         if (id == "image.resize") { return @tr("Changes the size or proportion of images, one file or a whole batch. Metadata is dropped and animations keep only their first frame."); }
         if (id == "image.convert") { return @tr("Converts images between PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF and ICO, one file or a whole batch. Metadata is dropped and animations keep only their first frame."); }
+        if (id == "image.compress") { return @tr("Makes image files smaller: set the quality in percent, or the size as a percent of the original file. JPEG and AVIF are lossy, PNG is only optimised without loss. Metadata is dropped and animations keep only their first frame."); }
         if (id == "image.round_corners") { return @tr("Rounds all or only chosen corners of images with a smooth transparent edge, one file or a whole batch. The result needs a format with transparency. Metadata is dropped and animations keep only their first frame."); }
         if (id == "image.crop") { return @tr("Cuts a part out of images: a rectangle, margins trimmed from the sides, or the biggest part with a given aspect ratio. One file or a whole batch. Metadata is dropped and animations keep only their first frame."); }
         if (id == "image.rotate") { return @tr("Turns images by 90, 180 or 270 degrees without any loss, or by a custom angle with a smooth edge. One file or a whole batch. Metadata is dropped and animations keep only their first frame."); }
@@ -61,6 +63,13 @@ export global Strings {
             if (param == "format") { return @tr("Target format"); }
             if (param == "quality") { return @tr("Quality (JPEG, AVIF)"); }
             if (param == "background") { return @tr("Background color (JPEG)"); }
+        }
+        if (tool == "image.compress") {
+            if (param == "mode") { return @tr("Mode"); }
+            if (param == "quality") { return @tr("Quality, %"); }
+            if (param == "size_percent") { return @tr("Target size, % of original"); }
+            if (param == "format") { return @tr("Output format"); }
+            if (param == "background") { return @tr("Background color (for transparency)"); }
         }
         if (tool == "image.round_corners") {
             if (param == "unit") { return @tr("Radius unit"); }
@@ -197,6 +206,11 @@ export global Strings {
             if (option == "avif") { return "AVIF"; }
             if (option == "tiff") { return "TIFF"; }
             if (option == "ico") { return "ICO"; }
+        }
+        if (tool == "image.compress") {
+            if (option == "quality") { return @tr("By quality"); }
+            if (option == "size") { return @tr("By target size"); }
+            if (param == "format") { return format-option(option); }
         }
         if ((tool == "image.crop" || tool == "image.rotate" || tool == "image.flip") && param == "format") {
             return format-option(option);

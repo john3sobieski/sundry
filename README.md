@@ -40,6 +40,13 @@ Convert images to WebP:
 cargo run -p sundry-cli -- image.convert -i a.png -i b.jpg -p format=webp -o out/
 ```
 
+Compress by quality (percent), or down to a share of the original size (JPEG and AVIF; PNG is only optimised without loss):
+
+```
+cargo run -p sundry-cli -- image.compress -i a.jpg -p quality=70 -o out/
+cargo run -p sundry-cli -- image.compress -i a.png -p mode=size -p size_percent=30 -p format=jpeg -o out/
+```
+
 Round corners (radius 20 %; 100 % makes a circle from a square picture):
 
 ```

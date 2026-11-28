@@ -1,6 +1,7 @@
 //! Image tools. `register` adds all of them to a registry.
 
 pub mod codec;
+pub mod compress;
 pub mod convert;
 pub mod crop;
 pub mod flip;
@@ -16,6 +17,7 @@ use sundry_core::{Error, Input, Item, Job, Output, Registry, Result};
 pub fn register(registry: &mut Registry) -> Result<()> {
     registry.register(resize::Resize)?;
     registry.register(convert::Convert)?;
+    registry.register(compress::Compress)?;
     registry.register(round::RoundCorners)?;
     registry.register(crop::Crop)?;
     registry.register(rotate::Rotate)?;
